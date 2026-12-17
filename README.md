@@ -1,36 +1,4 @@
-# Copyright Scanner AI
-
-Plateforme intelligente de vérification et de correction des droits d'auteur pour les vidéos.
-
-## Fonctionnalités
-
-1. **Copyright Scanner** : Détection des contenus audio et vidéo protégés.
-2. **Copyright Fixer** : Remplacement des extraits problématiques.
-3. **Correction automatique ou manuelle** :
-   - **Mode automatique** : Détecte les contenus protégés, propose des musiques autorisées, remplace les séquences vidéo non autorisées et génère une nouvelle vidéo.
-   - **Mode manuel** : L'utilisateur choisit la musique de remplacement, les images, les séquences à remplacer et les modifications à appliquer.
-4. **Copyright Report** : Rapport détaillé des détections et corrections effectuées.
-5. **Exportation** : Téléchargement de la nouvelle vidéo prête à être publiée.
-
-## Architecture du projet
-
-```text
-copyright-scanner-ai/
-├── frontend/          # Interface web (upload, choix Auto/Manuel, rapport)
-├── backend/           # API Python (FastAPI)
-│   ├── scanner/       # Détection audio & vidéo
-│   ├── fixer/         # Remplacement auto/manuel (FFmpeg)
-│   ├── reports/       # Génération du Copyright Report
-│   └── export/        # Exportation vidéo
-└── README.md
-
-
----
-
-### 2. Le fichier `frontend/index.html`
-Clique sur les trois petits points **`...`** → **Create new file**, nomme-le `frontend/index.html`, colle le code ci-dessous et valide.
-
-```html
+# Copyright 
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -118,6 +86,7 @@ Clique sur les trois petits points **`...`** → **Create new file**, nomme-le `
   </div>
 
   <script>
+    const videoInput = document.getElementById('videoInput');
     const scanBtn = document.getElementById('scanBtn');
     const modeSection = document.getElementById('modeSection');
     const reportSection = document.getElementById('reportSection');
@@ -132,6 +101,7 @@ Clique sur les trois petits points **`...`** → **Create new file**, nomme-le `
     const exportStatus = document.getElementById('exportStatus');
 
     let currentMode = 'auto';
+    let selectedFile = null;
 
     autoModeBtn.addEventListener('click', () => {
       currentMode = 'auto';
@@ -150,11 +120,12 @@ Clique sur les trois petits points **`...`** → **Create new file**, nomme-le `
     });
 
     scanBtn.addEventListener('click', () => {
-      const file = document.getElementById('videoInput').files[0];
+      const file = videoInput.files[0];
       if (!file) {
         alert('Veuillez sélectionner une vidéo d’abord.');
         return;
       }
+      selectedFile = file;
       reportList.innerHTML = `
         <div class="report-item">⚠️ <strong>Audio (00:10 - 00:45)</strong> : Musique protégée détectée (simulation).</div>
         <div class="report-item">⚠️ <strong>Vidéo (00:15 - 00:30)</strong> : Séquence potentiellement soumise à droits d'auteur (simulation).</div>
@@ -180,9 +151,47 @@ Clique sur les trois petits points **`...`** → **Create new file**, nomme-le `
       exportSection.classList.remove('hidden');
     });
 
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
     exportBtn.addEventListener('click', () => {
-      exportStatus.textContent = 'Prêt : le backend Python + FFmpeg générera le fichier final ici.';
+      const music = document.getElementById('musicSelect').value;
+      const reportText = [
+        'COPYRIGHT SCANNER AI - RAPPORT DE TEST',
+        '======================================',
+        `Date : ${new Date().toLocaleString('fr-FR')}`,
+        `Fichier source : ${selectedFile ? selectedFile.name : 'Inconnu'}`,
+        `Mode de correction : ${currentMode === 'auto' ? 'Automatique' : 'Manuel'}`,
+        `Musique sélectionnée : ${currentMode === 'auto' ? 'Piste libre de droits (Auto)' : music}`,
+        '',
+        'Note : Ce téléchargement est un test côté navigateur.',
+        'Le traitement vidéo réel sera effectué par le backend Python + FFmpeg.'
+      ].join('\n');
+
+      // 1. Télécharger le rapport texte
+      const reportBlob = new Blob([reportText], { type: 'text/plain;charset=utf-8' });
+      const reportUrl = URL.createObjectURL(reportBlob);
+      triggerDownload(reportUrl, 'copyright-report.txt');
+      setTimeout(() => URL.revokeObjectURL(reportUrl), 2000);
+
+      // 2. Télécharger une copie de la vidéo sélectionnée
+      if (selectedFile) {
+        const videoUrl = URL.createObjectURL(selectedFile);
+        setTimeout(() => {
+          triggerDownload(videoUrl, `copyright-fixed-${selectedFile.name}`);
+          setTimeout(() => URL.revokeObjectURL(videoUrl), 5000);
+        }, 500);
+      }
+
+      exportStatus.textContent = '✅ Téléchargement lancé ! (Vidéo de test + copyright-report.txt)';
     });
   </script>
 </body>
 </html>
+
