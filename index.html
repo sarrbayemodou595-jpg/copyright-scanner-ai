@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copyright Scanner AI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin: 0 0 6px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin: 0 0 12px;
+    }
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      background: #334155;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .badge.warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .badge.err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    label.block {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 10px 0;
+      font-size: 0.92rem;
+    }
+    .check-row input {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary {
+      background: #334155;
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      margin-top: 0;
+    }
+    video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 8px;
+      margin-top: 10px;
+      background: #000;
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .result-box {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .result-box ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+    }
+    .error-text { color: #fca5a5; }
+    .ok-text { color: #86efac; }
+    .download-link {
+      display: block;
+      text-align: center;
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--ok);
+      color: #052e16;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hidden { display: none; }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+    .mt-8 { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Copyright Scanner AI</h1>
+    <p class="subtitle">Analyse et nettoyage vidéo / audio connecté au backend FastAPI + FFmpeg.</p>
+
+    <div class="card">
+      <div class="status-bar">
+        <span id="serverBadge" class="badge warn">Connexion au serveur...</span>
+        <button id="pingBtn" type="button" class="secondary">Tester le serveur</button>
+      </div>
+      <details>
+        <summary>Configurer l'URL du backend</summary>
+        <div class="mt-8">
+          <label class="block" for="apiUrl">URL de ton serveur Render</label>
+          <input id="apiUrl" type="url" value="https://copyright-scanner-ai.onrender.com" />
+          <div class="hint">Sans barre oblique finale. Le premier appel peut prendre 30 à 60 s si le serveur gratuit était en veille.</div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>1. Choisir une vidéo</h2>
+      <input id="videoInput" type="file" accept="video/*" />
+      <div id="videoInfo" class="hint"></div>
+      <video id="videoPreview" controls class="hidden"></video>
+    </div>
+
+    <div class="card">
+      <h2>2. Analyser la vidéo</h2>
+      <button id="scanBtn" type="button" disabled>Lancer le scan (/scan)</button>
+      <div id="scanResult" class="result-box hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Nettoyer et exporter</h2>
+
+      <label class="block" for="audioMode">Gestion de l'audio</label>
+      <select id="audioMode">
+        <option value="mute">Couper complètement l'audio original</option>
+        <option value="replace">Remplacer par une autre piste audio (bouclée si plus courte)</option>
+        <option value="keep">Conserver l'audio original</option>
+      </select>
+
+      <div id="replaceAudioWrap" class="hidden mt-8">
+        <label class="block" for="audioInput">Nouvelle piste audio (MP3, WAV, M4A...)</label>
+        <input id="audioInput" type="file" accept="audio/*" />
+      </div>
+
+      <label class="check-row">
+        <input id="stripMeta" type="checkbox" checked />
+        <span>Supprimer les métadonnées et chapitres d'origine</span>
+      </label>
+
+      <label class="check-row">
+        <input id="removeLogo" type="checkbox" />
+        <span>
+          Masquer un logo / texte fixe (filtre <code>delogo</code>)
+          <div class="hint">Attention : réencode toute la vidéo (plus lent sur le plan gratuit 0.1 CPU pour une vidéo de 5 min).</div>
+        </span>
+      </label>
+
+      <div id="logoCoords" class="hidden">
+        <div class="grid-4">
+          <div>
+            <label class="block" for="logoX">X (px)</label>
+            <input id="logoX" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label class="block" for="logoY">Y (px)</label>
+            <input id="logoY" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label class="block" for="logoW">Largeur (px)</label>
+            <input id="logoW" type="number" min="0" value="0" />
+          </div>
+          <div>
+            <label class="block" for="logoH">Hauteur (px)</label>
+            <input id="logoH" type="number" min="0" value="0" />
+          </div>
+        </div>
+        <div class="hint">Laisse largeur/hauteur à 0 pour cibler automatiquement le coin supérieur droit.</div>
+      </div>
+
+      <button id="fixBtn" type="button" disabled>Traiter et télécharger (/fix)</button>
+      <div id="fixResult" class="result-box hidden"></div>
+      <video id="outputPreview" controls class="hidden"></video>
+      <a id="downloadLink" class="download-link hidden" download>Télécharger la vidéo traitée</a>
+    </div>
+  </div>
+
+  <script>
+    const apiUrlInput = document.getElementById("apiUrl");
+    const serverBadge = document.getElementById("serverBadge");
+    const pingBtn = document.getElementById("pingBtn");
+
+    const videoInput = document.getElementById("videoInput");
+    const videoInfo = document.getElementById("videoInfo");
+    const videoPreview = document.getElementById("videoPreview");
+
+    const scanBtn = document.getElementById("scanBtn");
+    const scanResult = document.getElementById("scanResult");
+
+    const audioMode = document.getElementById("audioMode");
+    const replaceAudioWrap = document.getElementById("replaceAudioWrap");
+    const audioInput = document.getElementById("audioInput");
+    const stripMeta = document.getElementById("stripMeta");
+    const removeLogo = document.getElementById("removeLogo");
+    const logoCoords = document.getElementById("logoCoords");
+
+    const fixBtn = document.getElementById("fixBtn");
+    const fixResult = document.getElementById("fixResult");
+    const outputPreview = document.getElementById("outputPreview");
+    const downloadLink = document.getElementById("downloadLink");
+
+    let inputBlobUrl = null;
+    let outputBlobUrl = null;
+
+    function getBaseUrl() {
+      return apiUrlInput.value.trim().replace(/\/+$/, "");
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+    }
+
+    function safeStem(name) {
+      const stem = (name || "video.mp4").replace(/\.[^.]+$/, "");
+      return stem.replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "") || "video";
+    }
+
+    async function extractError(response) {
+      const text = await response.text();
+      try {
+        const json = JSON.parse(text);
+        if (json.detail) return json.detail;
+      } catch (_) {}
+      return text || `Erreur HTTP ${response.status}`;
+    }
+
+    async function checkServer() {
+      serverBadge.className = "badge warn";
+      serverBadge.textContent = "Réveil du serveur...";
+      pingBtn.disabled = true;
+      try {
+        const res = await fetch(`${getBaseUrl()}/`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        serverBadge.className = "badge ok";
+        serverBadge.textContent = data.audio_api_configured
+          ? "Serveur en ligne (AudD actif)"
+          : "Serveur en ligne (sans clé AudD)";
+      } catch (err) {
+        serverBadge.className = "badge err";
+        serverBadge.textContent = "Injoignable";
+      } finally {
+        pingBtn.disabled = false;
+      }
+    }
+
+    pingBtn.addEventListener("click", checkServer);
+    apiUrlInput.addEventListener("change", checkServer);
+
+    videoInput.addEventListener("change", () => {
+      const file = videoInput.files[0];
+      if (inputBlobUrl) {
+        URL.revokeObjectURL(inputBlobUrl);
+        inputBlobUrl = null;
+      }
+      scanResult.classList.add("hidden");
+      fixResult.classList.add("hidden");
+      outputPreview.classList.add("hidden");
+      downloadLink.classList.add("hidden");
+
+      if (!file) {
+        videoInfo.textContent = "";
+        videoPreview.classList.add("hidden");
+        scanBtn.disabled = true;
+        fixBtn.disabled = true;
+        return;
+      }
+
+      videoInfo.textContent = `Fichier : ${file.name} (${formatSize(file.size)})`;
+      inputBlobUrl = URL.createObjectURL(file);
+      videoPreview.src = inputBlobUrl;
+      videoPreview.classList.remove("hidden");
+      scanBtn.disabled = false;
+      fixBtn.disabled = false;
+    });
+
+    audioMode.addEventListener("change", () => {
+      replaceAudioWrap.classList.toggle("hidden", audioMode.value !== "replace");
+    });
+
+    removeLogo.addEventListener("change", () => {
+      logoCoords.classList.toggle("hidden", !removeLogo.checked);
+    });
+
+    scanBtn.addEventListener("click", async () => {
+      const file = videoInput.files[0];
+      if (!file) return;
+
+      scanBtn.disabled = true;
+      scanBtn.textContent = "Analyse en cours...";
+      scanResult.classList.remove("hidden");
+      scanResult.innerHTML = "Envoi et analyse de la vidéo via FFprobe...";
+
+      try {
+        const fd = new FormData();
+        fd.append("video", file);
+
+        const res = await fetch(`${getBaseUrl()}/scan`, { method: "POST", body: fd });
+        if (!res.ok) throw new Error(await extractError(res));
+
+        const data = await res.json();
+        let html = `
+          <div><strong>Fichier :</strong> ${escapeHtml(data.filename)}</div>
+          <div><strong>Durée :</strong> ${escapeHtml(data.duration_formatted)} (${escapeHtml(data.duration_seconds)} s)</div>
+          <div><strong>Résolution :</strong> ${escapeHtml(data.resolution)}</div>
+          <div><strong>Piste audio :</strong> ${data.has_audio ? "Oui" : "Non"}</div>
+          <div><strong>Métadonnées trouvées :</strong> ${escapeHtml(data.metadata_tags_count)}</div>
+        `;
+
+        if (!data.audio_api_configured) {
+          html += `<div class="hint mt-8">Reconnaissance musicale désactivée (<code>AUDD_API_TOKEN</code> non configuré sur Render).</div>`;
+        } else if (data.detections && data.detections.length > 0) {
+          html += `<div class="mt-8"><strong>Détections audio :</strong><ul>`;
+          for (const d of data.detections) {
+            const m = d.match || {};
+            html += `<li>${escapeHtml(d.timestamp)} — <strong>${escapeHtml(m.title)}</strong> (${escapeHtml(m.artist)})</li>`;
+          }
+          html += `</ul></div>`;
+        } else {
+          html += `<div class="ok-text mt-8">Aucune musique protégée détectée sur les extraits analysés.</div>`;
+        }
+
+        scanResult.innerHTML = html;
+      } catch (err) {
+        scanResult.innerHTML = `<span class="error-text">Erreur : ${escapeHtml(err.message)}</span>`;
+      } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = "Lancer le scan (/scan)";
+      }
+    });
+
+    fixBtn.addEventListener("click", async () => {
+      const file = videoInput.files[0];
+      if (!file) return;
+
+      if (audioMode.value === "replace" && !audioInput.files[0]) {
+        fixResult.classList.remove("hidden");
+        fixResult.innerHTML = `<span class="error-text">Sélectionne d'abord un fichier audio de remplacement.</span>`;
+        return;
+      }
+
+      fixBtn.disabled = true;
+      fixBtn.textContent = "Traitement en cours...";
+      fixResult.classList.remove("hidden");
+      fixResult.innerHTML = "Traitement vidéo par FFmpeg sur le serveur. Patiente pendant l'encodage...";
+      outputPreview.classList.add("hidden");
+      downloadLink.classList.add("hidden");
+
+      try {
+        const fd = new FormData();
+        fd.append("video", file);
+        fd.append("mode", "custom");
+        fd.append("strip_metadata", stripMeta.checked ? "true" : "false");
+        fd.append("mute_audio", audioMode.value === "mute" ? "true" : "false");
+        fd.append("remove_logo", removeLogo.checked ? "true" : "false");
+        fd.append("logo_x", String(parseInt(document.getElementById("logoX").value, 10) || 0));
+        fd.append("logo_y", String(parseInt(document.getElementById("logoY").value, 10) || 0));
+        fd.append("logo_w", String(parseInt(document.getElementById("logoW").value, 10) || 0));
+        fd.append("logo_h", String(parseInt(document.getElementById("logoH").value, 10) || 0));
+
+        if (audioMode.value === "replace" && audioInput.files[0]) {
+          fd.append("replacement_audio", audioInput.files[0]);
+        }
+
+        const res = await fetch(`${getBaseUrl()}/fix`, { method: "POST", body: fd });
+        if (!res.ok) throw new Error(await extractError(res));
+
+        const blob = await res.blob();
+        if (outputBlobUrl) URL.revokeObjectURL(outputBlobUrl);
+        outputBlobUrl = URL.createObjectURL(blob);
+
+        const outName = `copyright-fixed-${safeStem(file.name)}.mp4`;
+        outputPreview.src = outputBlobUrl;
+        outputPreview.classList.remove("hidden");
+
+        downloadLink.href = outputBlobUrl;
+        downloadLink.download = outName;
+        downloadLink.textContent = `Télécharger ${outName} (${formatSize(blob.size)})`;
+        downloadLink.classList.remove("hidden");
+
+        fixResult.innerHTML = `<span class="ok-text">Vidéo traitée avec succès !</span>`;
+      } catch (err) {
+        fixResult.innerHTML = `<span class="error-text">Erreur : ${escapeHtml(err.message)}</span>`;
+      } finally {
+        fixBtn.disabled = false;
+        fixBtn.textContent = "Traiter et télécharger (/fix)";
+      }
+    });
+
+    checkServer();
+  </script>
+</body>
+</html>
