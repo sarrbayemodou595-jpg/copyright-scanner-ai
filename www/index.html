@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Copyright Scanner AI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .app {
+      max-width: 540px;
+      margin: 0 auto;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.35rem; }
+    p { margin: 0 0 16px; color: var(--muted); font-size: 0.92rem; }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    button, .file-label {
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .file-label {
+      background: var(--accent);
+      color: #062033;
+      display: inline-flex;
+      align-items: center;
+    }
+    input[type="file"] { display: none; }
+    #saveBtn {
+      background: var(--ok);
+      color: #052e16;
+    }
+    #saveBtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .preview-box {
+      border: 1px dashed #475569;
+      border-radius: 12px;
+      min-height: 240px;
+      
