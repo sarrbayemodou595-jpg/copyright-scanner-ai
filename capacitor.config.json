@@ -1,7 +1,7 @@
 {
   "appId": "com.copyrightscanner.ai",
   "appName": "Copyright Scanner AI",
-  "webDir": ".",
+  "webDir": "www",
   "server": {
     "androidScheme": "https"
   }
